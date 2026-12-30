@@ -1,0 +1,19 @@
+{
+  "commit": "95a8a38",
+  "time": "2026-11-21T13:16:23.427810+00:00",
+  "prompts": 40,
+  "render_workers": 16,
+  "b4_seconds_per_prompt_median": 15.152567505836487,
+  "decoder_seconds_per_prompt_median": 0.011899471282958984,
+  "b2_seconds_per_prompt_median": 0.01566600799560547,
+  "machine": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 265H",
+    "cpu_count": 16,
+    "gpu": "NVIDIA RTX 500 Ada Generation Laptop GPU",
+    "nvidia_driver": "595.99.02",
+    "cuda": "12.6",
+    "torch": "2.14.1+cu126",
+    "python": "3.11.17",
+    "docker": "29.10.0"
+  }
+}

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# zk: run the study's steps inside the Docker image. `./zk help` lists them.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+usage() {
+  cat <<'EOF'
+Usage: ./zk <command> [args]
+
+Setup
+  build                 build the Docker image (first time: compiles Surge XT, ~15 min)
+  test                  ruff + pytest
+  shell                 bash inside the container
+  reset                 delete data/ and results/ to start the study again (asks yes or no)
+
+Study steps, in order (each is steps/<command>.py)
+  patch                 1  build the Surge XT study patch (assets/patch.fxp)
+  check                 2  synth checks: determinism, each axis parameter moves its metric
+  listen synth             listen: axis parameter sweeps and random sounds as WAV files
+  render                3  render the dataset (resumes)
+  embed <encoder>       4  CLAP audio embeddings: laion | msclap (resumes)
+  train <encoder>       5  train decoders, R² check against kNN and mean
+  curve <encoder>       5b learning curve: decoders on 10-100 % of the training data
+  decay <encoder>       5c decay-time error by sustain level (why its R² is the lowest)
+  sigma <encoder>       6  pick the noise-injection sigma on DEV prompts, then set it in the config
+  gap <encoder>         7  measure the modality gap
+  evaluate <encoder>    8  zero-shot results on TEST prompts (G0, G1, G3, B0, B1, B2)
+  evaluate <encoder> --split test2
+                        8b the same on the TEST2 words (replication)
+  optimize              9  CTAG-style CMA-ES baseline B4 (LAION only)
+  report                10 tables and figures in results/
+  listen <encoder>      11 the TEST prompts' sounds for each method as WAV files
+
+Try it (after train; not part of the results)
+  prompt <encoder> "<text>" [...] [--method G0|G1|G3] [--seed N]
+                           your own prompts as WAV files and Surge XT presets (.fxp)
+
+docs/study_steps.md explains every step.
+EOF
+}
+
+# The Docker version is only known on the host; steps that time things record it (optimize).
+run() {
+  local docker_version
+  docker_version="$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unknown)"
+  docker compose run --rm -e ZK_DOCKER_VERSION="$docker_version" zk "$@"
+}
+
+# Delete what the study steps created (data/, results/) after a typed "yes".
+# Keeps the code, the config, the committed patch and cache/ (downloaded checkpoints).
+reset() {
+  local targets=() t answer
+  for t in data results; do
+    if [[ -e "$t" ]]; then targets+=("$t"); fi
+  done
+  if (( ${#targets[@]} == 0 )); then
+    echo "Nothing to reset: data/ and results/ do not exist."
+    return 0
+  fi
+  if [[ -n "$(docker ps -q --filter "label=com.docker.compose.project.working_dir=$PWD")" ]]; then
+    echo "A zk container of this project is still running; stop it before resetting." >&2
+    return 1
+  fi
+  echo "This deletes everything the study steps created, to start the experiment again:"
+  printf "  %-10s %10s %8s\n" folder files size
+  for t in "${targets[@]}"; do
+    printf "  %-10s %10s %8s\n" "$t/" "$(find "$t" -type f | wc -l)" "$(du -sh "$t" | cut -f1)"
+  done
+  echo "Kept: the code, configs/study.yaml, assets/patch.fxp and cache/ (downloaded checkpoints)."
+  if ! grep -q "^noise_sigma: { laion: null, msclap: null }" configs/study.yaml; then
+    echo "Note: noise_sigma in configs/study.yaml is still set. If you will choose it again"
+    echo "(./zk sigma), set it back to null."
+  fi
+  while true; do
+    if ! IFS= read -r -p "Delete them? Type yes or no: " answer; then  # IFS=: keep spaces
+      echo
+      echo "No answer; nothing deleted."
+      return 1
+    fi
+    case "$answer" in
+      yes)
+        rm -rf -- "${targets[@]}"
+        echo "Deleted: ${targets[*]}"
+        return 0 ;;
+      no)
+        echo "Cancelled; nothing deleted."
+        return 0 ;;
+      *) echo "Please type exactly yes or no." ;;
+    esac
+  done
+}
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  build) docker compose build ;;
+  test) run sh -c "ruff check . && pytest" ;;
+  shell) run bash ;;
+  reset) reset ;;
+  patch | check | listen | render | embed | train | curve | decay | sigma | gap | evaluate \
+    | optimize | report | prompt)
+    run python "steps/$cmd.py" "$@" ;;
+  help | -h | --help) usage ;;
+  *) usage >&2; exit 1 ;;
+esac

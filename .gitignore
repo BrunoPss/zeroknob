@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Generated, never committed: renders, embeddings, models, downloaded checkpoints
+data/
+cache/
+
+# The result files are committed. The WAV files of ./zk listen and ./zk prompt are not.
+results/listen/
+results/prompt/
+
+# Local
+.env
+.idea/
+.vscode/

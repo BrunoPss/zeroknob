@@ -1,0 +1,11 @@
+{
+  "commit": "95a8a38",
+  "time": "2026-11-21T12:34:13.828151+00:00",
+  "centre_cosine": 0.29557502269744873,
+  "centre_distance": 0.9430964589118958,
+  "median_nearest_similarity": {
+    "test audio": 0.9844481945037842,
+    "text": 0.3556075096130371,
+    "text, mean shift": 0.7959007024765015
+  }
+}

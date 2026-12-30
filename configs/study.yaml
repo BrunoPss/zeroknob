@@ -1,0 +1,154 @@
+# The whole study in one file. Every step reads this; change it here, not in the code.
+
+# --- Rendering -----------------------------------------------------------------------------
+render:
+  patch: assets/patch.fxp     # built by `./zk patch`
+  sample_rate: 48000
+  midi_note: 48               # C3
+  velocity: 100
+  note_on_s: 2.0              # key held for 2 s ...
+  duration_s: 4.0             # ... then 2 s of release tail
+  silent_peak_dbfs: -60.0     # quieter clips are discarded
+  # Clips that reach 0 dBFS (clipping) are discarded too.
+
+# --- Synthesizer parameters ----------------------------------------------------------------
+# One saw -> 24 dB low-pass filter -> soft waveshaper -> amp envelope (ADSR). Each parameter
+# p ∈ [0, 1] maps linearly to [lo, hi]:
+#   kind: param  sets the Surge parameter to that value, in Surge's own units: semitones re A4
+#                for cutoff, log2 seconds for envelope times, dB for drive, 0-1 otherwise.
+#                Surge's units are already perceptual, so linear here means logarithmic in Hz
+#                or seconds.
+#         db     the value is in dB and the Surge parameter gets its amplitude, 10^(dB/20).
+#                Sustain is a linear amplitude in Surge; in dB, half the renders sit above and
+#                half below the duration metric's -20 dB threshold, so decay is heard in half.
+# K = the number of entries below.
+parameters:
+  - { name: filter_cutoff,    surge: A Filter 1 Cutoff,    kind: param, lo: -23.5, hi: 59.0 }  # 113 Hz - 13.3 kHz
+  - { name: filter_resonance, surge: A Filter 1 Resonance, kind: param, lo: 0.0,   hi: 0.9 }   # 0 - 90 %
+  - { name: amp_attack,       surge: A Amp EG Attack,      kind: param, lo: -5.75, hi: 0.55 }  # 19 ms - 1.46 s
+  - { name: amp_decay,        surge: A Amp EG Decay,       kind: param, lo: -6.0,  hi: 1.0 }   # 16 ms - 2 s
+  - { name: amp_sustain,      surge: A Amp EG Sustain,     kind: db,    lo: -40.0, hi: 0.0 }   # -40 - 0 dB
+  - { name: amp_release,      surge: A Amp EG Release,     kind: param, lo: -5.0,  hi: 1.0 }   # 31 ms - 2 s
+  - { name: drive,            surge: A Waveshaper Drive,   kind: param, lo: 0.0,   hi: 24.0 }  # 0 - 24 dB
+# Other parameters that could be added (each needs its own axis to be measured):
+#  - { name: noise_level,       surge: A Noise Volume,            kind: param, lo: 0.0,  hi: 1.0, setup: { A Noise Mute: 0 } }
+#  - { name: osc_shape,         surge: A Osc 1 Shape,             kind: param, lo: 0.0,  hi: 1.0 }   # saw -> square
+#  - { name: filter_env_amount, surge: A Filter 1 FEG Mod Amount, kind: param, lo: 0.0,  hi: 48.0 }
+#  - { name: filter_env_decay,  surge: A Filter EG Decay,         kind: param, lo: -8.0, hi: 1.0 }
+
+# --- Dataset -------------------------------------------------------------------------------
+dataset:
+  n: 100000                   # parameter vectors drawn uniformly from [0, 1]^K
+  shard_size: 5000            # rendering and embedding resume shard by shard
+  sampling_seed: 1
+  split_seed: 2
+  split: { train: 0.8, val: 0.1, test: 0.1 }
+
+# --- Acoustic metrics ----------------------------------------------------------------------
+metrics:
+  n_fft: 2048
+  hop_length: 512
+  active_threshold_db: -40.0  # frames quieter than this (re the loudest) are ignored
+  envelope_frame: 1024        # RMS envelope for attack time and duration
+  envelope_hop: 64
+  attack_low: 0.1             # attack time = time from 10 % to 90 % of the envelope peak
+  attack_high: 0.9
+  duration_threshold_db: -20.0  # duration = time the envelope stays above -20 dB re its peak
+
+# --- Prompt axes ---------------------------------------------------------------------------
+# A minimal pair is two prompts that differ only in the descriptor: "a bright synth sound" /
+# "a dark synth sound". The pair is correct when the "plus" render has the higher metric
+# (or the lower one when sign is -1). DEV words are for tuning only; TEST words for results.
+# TEST2 words are a second set for the replication of the TEST results (step 8b). They were
+# added after the TEST results were known, and fixed and committed before they were run.
+templates: ["a {} synth sound", "a {} synthesizer note", "a {} analog synth",
+            "a {} electronic tone", "a {} synth bass"]
+axes:
+  brightness:
+    metric: centroid          # spectral centroid (Hz)
+    sign: 1
+    params: [filter_cutoff]
+    plus:  { test: [bright, brilliant, crisp, sharp, airy], dev: [glassy, sparkling],
+             test2: [shiny, shimmering, glittery, trebly, tinny] }
+    minus: { test: [dark, dull, mellow, muffled, muted],    dev: [murky, subdued],
+             test2: [warm, dim, veiled, dusky, muddy] }
+  attack:
+    metric: attack_time       # 10 %-90 % rise time (s)
+    sign: 1
+    params: [amp_attack]
+    plus:  { test: [gradual, swelling, slow-attack, soft-onset, fading-in], dev: [blooming, slowly rising],
+             test2: [ramping-up, eased-in, slowly building, creeping, gentle-onset] }
+    minus: { test: [percussive, plucky, punchy, snappy, sharp-attack],      dev: [clicky, struck],
+             test2: [immediate, hard-hitting, sudden, hammered, instant] }
+  duration:
+    metric: duration          # time above -20 dB re peak (s)
+    sign: 1
+    params: [amp_decay, amp_sustain, amp_release]
+    # Decay is only heard when sustain is below -20 dB, release only when it is above, so
+    # `./zk check` sweeps them with sustain set to these values (p, not dB).
+    check_with: { amp_decay: { amp_sustain: 0.0 }, amp_release: { amp_sustain: 1.0 } }
+    plus:  { test: [long, sustained, held, lingering, droning], dev: [continuous, ringing],
+             test2: [lengthy, extended, prolonged, drawn-out, enduring] }
+    minus: { test: [short, brief, staccato, clipped, stabby],   dev: [abrupt, blip-like],
+             test2: [quick, fleeting, momentary, truncated, snipped] }
+  distortion:
+    metric: crest_factor      # peak / RMS (dB); saturation flattens peaks, so it goes down
+    sign: -1
+    params: [drive]
+    plus:  { test: [distorted, overdriven, saturated, gritty, fuzzy], dev: [crunchy, harsh],
+             test2: [dirty, rough, grainy, raspy, crushed] }
+    minus: { test: [clean, clear, pure, pristine, undistorted],      dev: [polished, transparent],
+             test2: [smooth, unprocessed, immaculate, flawless, uncoloured] }
+
+# --- CLAP encoders -------------------------------------------------------------------------
+# Checkpoints are downloaded into cache/ on first use and checked against sha256.
+encoders:
+  laion:
+    url: https://huggingface.co/lukewys/laion_clap/resolve/b3708341862f581175dba5c356a4ebf74a9b6651/music_audioset_epoch_15_esc_90.14.pt
+    sha256: fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd
+    amodel: HTSAT-base
+    batch_size: 8             # fits the 4 GB laptop GPU
+  msclap:
+    url: https://huggingface.co/microsoft/msclap/resolve/c47d441165daa21986ead0850660917636a81775/CLAP_weights_2023.pth
+    sha256: 2cef4016d47d00eb28d153d522f397222057f95000e9bad6b9583c631284a1e6
+    version: "2023"
+    batch_size: 8
+
+# --- Decoder -------------------------------------------------------------------------------
+decoder:
+  hidden: [512, 512]
+  dropout: 0.1
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 256
+  max_epochs: 200
+  patience: 10                # stop when the validation loss has not improved for 10 epochs
+  seeds: [0, 1, 2, 3, 4]
+knn_k: 10                     # kNN reference decoder; given a text embedding it is retrieval (B2)
+
+# --- Learning curve (./zk curve, after ./zk train) ------------------------------------------
+# Plain decoders (one per seed) trained on nested subsets of the training split: each subset
+# holds all rows of the smaller ones, so differences come from size, not from which rows.
+# 1.0 is the full training split and reuses the decoders of ./zk train.
+learning_curve:
+  fractions: [0.1, 0.25, 0.5, 1.0]
+  subset_seed: 3
+
+# --- Modality-gap corrections ----------------------------------------------------------------
+# G0 none · G1 mean shift: e - mean(DEV prompt texts) + mean(train audio), renormalized
+# G3 noise injection: Gaussian noise (std sigma) on the training audio embeddings, renormalized
+noise_sigma_candidates: [0.01, 0.02, 0.05, 0.1]
+noise_sigma: { laion: 0.02, msclap: 0.02 }   # set from `./zk sigma` (DEV prompts only)
+
+# --- CTAG-style optimization baseline (B4, LAION only) ---------------------------------------
+optimize:
+  encoder: laion
+  template: "a {} synth sound"  # TEST words with this template only: 40 prompts, 25 pairs/axis
+  budget: 300                 # renders per prompt
+  checkpoints: [20, 50, 100, 200, 300]  # best-so-far is evaluated after this many renders
+  popsize: 10                 # renders per CMA-ES generation (checkpoints are multiples of it)
+  sigma0: 0.3                 # initial step size, starting from p = 0.5 everywhere
+  seed: 1                     # cma treats 0 as "random", so seeds start at 1
+
+# --- Statistics ----------------------------------------------------------------------------
+bootstrap: { resamples: 10000, level: 0.95, seed: 0 }

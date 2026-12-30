@@ -1,0 +1,24 @@
+name: zeroknob
+
+services:
+  zk:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        UID: ${ZK_UID:-1000}   # match your host user so files you create stay yours
+        GID: ${ZK_GID:-1000}
+    image: zeroknob
+    # The repo is mounted, so code edits need no rebuild; data/, results/ and cache/ live in it.
+    volumes:
+      - .:/workspace
+    # Hard cap so a runaway render pool is killed instead of freezing the host.
+    mem_limit: ${ZK_MEM_LIMIT:-40g}
+    memswap_limit: ${ZK_MEM_LIMIT:-40g}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

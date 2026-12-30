@@ -1,0 +1,44 @@
+| axis       | pole   | word         |   G0 |   G1 |   G3 |   B2 |   B2-G1 |
+|:-----------|:-------|:-------------|-----:|-----:|-----:|-----:|--------:|
+| brightness | plus   | bright       | 1    | 1    | 1    | 0.96 |    1    |
+| brightness | plus   | brilliant    | 0.99 | 0.99 | 0.97 | 0.72 |    1    |
+| brightness | plus   | crisp        | 0.99 | 1    | 0.98 | 0.92 |    1    |
+| brightness | plus   | sharp        | 0.99 | 0.98 | 0.98 | 0.76 |    1    |
+| brightness | plus   | airy         | 0.55 | 0.83 | 0.76 | 0.16 |    0.96 |
+| brightness | minus  | dark         | 0.9  | 0.98 | 0.99 | 0.64 |    1    |
+| brightness | minus  | dull         | 0.88 | 0.98 | 0.96 | 0.76 |    1    |
+| brightness | minus  | mellow       | 0.98 | 1    | 1    | 0.56 |    1    |
+| brightness | minus  | muffled      | 0.98 | 1    | 0.99 | 0.8  |    1    |
+| brightness | minus  | muted        | 0.78 | 0.86 | 0.74 | 0.76 |    0.96 |
+| attack     | plus   | gradual      | 0.96 | 0.98 | 0.98 | 0.96 |    0.96 |
+| attack     | plus   | swelling     | 0.99 | 1    | 1    | 0.96 |    1    |
+| attack     | plus   | slow-attack  | 0.97 | 0.97 | 0.99 | 0.96 |    1    |
+| attack     | plus   | soft-onset   | 0.61 | 0.68 | 0.61 | 0.76 |    0.76 |
+| attack     | plus   | fading-in    | 1    | 0.99 | 1    | 0.92 |    0.96 |
+| attack     | minus  | percussive   | 1    | 1    | 1    | 1    |    1    |
+| attack     | minus  | plucky       | 0.99 | 0.97 | 1    | 1    |    0.96 |
+| attack     | minus  | punchy       | 0.82 | 0.87 | 0.92 | 0.96 |    0.96 |
+| attack     | minus  | snappy       | 0.96 | 0.98 | 0.85 | 0.92 |    0.92 |
+| attack     | minus  | sharp-attack | 0.75 | 0.79 | 0.82 | 0.68 |    0.84 |
+| duration   | plus   | long         | 1    | 0.98 | 0.99 | 1    |    1    |
+| duration   | plus   | sustained    | 0.67 | 0.95 | 1    | 1    |    1    |
+| duration   | plus   | held         | 0.97 | 0.92 | 0.84 | 0.94 |    0.88 |
+| duration   | plus   | lingering    | 0.82 | 0.85 | 0.6  | 0.8  |    1    |
+| duration   | plus   | droning      | 0.57 | 0.8  | 1    | 1    |    1    |
+| duration   | minus  | short        | 0.81 | 0.83 | 0.83 | 0.9  |    1    |
+| duration   | minus  | brief        | 0.54 | 0.81 | 0.9  | 0.92 |    0.96 |
+| duration   | minus  | staccato     | 0.94 | 1    | 0.94 | 1    |    1    |
+| duration   | minus  | clipped      | 0.74 | 0.89 | 0.93 | 1    |    1    |
+| duration   | minus  | stabby       | 0.99 | 0.96 | 0.82 | 0.92 |    0.92 |
+| distortion | plus   | distorted    | 0.8  | 0.82 | 0.74 | 0.28 |    0.48 |
+| distortion | plus   | overdriven   | 0.91 | 0.82 | 0.74 | 0.56 |    0.72 |
+| distortion | plus   | saturated    | 0.82 | 0.64 | 0.79 | 0.6  |    0.68 |
+| distortion | plus   | gritty       | 0.45 | 0.82 | 0.54 | 0.52 |    0.56 |
+| distortion | plus   | fuzzy        | 0.53 | 0.66 | 0.36 | 0.2  |    0.36 |
+| distortion | minus  | clean        | 0.75 | 0.94 | 0.82 | 0.52 |    0.84 |
+| distortion | minus  | clear        | 0.91 | 0.58 | 0.94 | 0.28 |    0.96 |
+| distortion | minus  | pure         | 0.5  | 0.77 | 0.28 | 0.08 |    0.32 |
+| distortion | minus  | pristine     | 0.56 | 0.76 | 0.65 | 0.8  |    0.52 |
+| distortion | minus  | undistorted  | 0.79 | 0.72 | 0.49 | 0.48 |    0.16 |
+
+Directional accuracy of each TEST word: the mean over its 25 pairs (the 5 words of the opposite pole × 5 templates), averaged over seeds. No CI: 25 pairs that share one word. Chance = 0.50.
